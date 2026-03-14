@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CryptoWallet</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+:root {
+  --bg:      #17212b;
+  --bg2:     #1e2c3a;
+  --bg3:     #243342;
+  --card:    #232e3c;
+  --card2:   #2a3847;
+  --blue:    #5288c1;
+  --blue2:   #64b5f6;
+  --green:   #3dbb66;
+  --green2:  #51cf7a;
+  --red:     #e05252;
+  --text:    #ffffff;
+  --text2:   #aab8c5;
+  --text3:   #607080;
+  --border:  #2c3e50;
+  --radius:  14px;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── SCREEN SYSTEM ── */
+.screen { display:none; flex-direction:column; height:100vh; overflow:hidden; }
+.screen.active { display:flex; }
+
+/* ── SCROLL AREA ── */
+.scroll { flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding-bottom:80px; }
+.scroll::-webkit-scrollbar { display:none; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position:fixed; bottom:0; left:0; right:0;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex; height: 60px;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 100;
+}
+.nav-btn {
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:3px; cursor:pointer;
+  color: var(--text3); font-size:10px; font-weight:600;
+  transition: color .15s; padding:6px 0; border:none; background:none;
+}
+.nav-btn.active { color: var(--blue2); }
+.nav-btn svg { width:22px; height:22px; }
+
+/* ── TOP BAR ── */
+.topbar {
+  padding: 14px 16px 10px;
+  display: flex; align-items:center; justify-content:space-between;
+  flex-shrink:0;
+}
+.topbar-title { font-size:17px; font-weight:700; }
+.topbar-back {
+  width:36px; height:36px; border-radius:50%;
+  background: var(--card); border:none; color:var(--text2);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:18px;
+}
+.topbar-right { display:flex; gap:8px; }
+.icon-btn {
+  width:36px; height:36px; border-radius:50%;
+  background: var(--card); border:none; color:var(--text2);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:16px; flex-shrink:0;
+}
+
+/* ═══════════════════════════════════
+   HOME SCREEN
+═══════════════════════════════════ */
+
+/* Balance Hero */
+.balance-hero {
+  padding: 8px 16px 24px;
+  text-align: center;
+}
+.balance-label { font-size:13px; color:var(--text3); font-weight:500; margin-bottom:6px; }
+.balance-main  { font-size:42px; font-weight:800; letter-spacing:-1px; line-height:1; }
+.balance-sub   { font-size:14px; color:var(--text3); margin-top:6px; }
+.balance-change {
+  display:inline-flex; align-items:center; gap:4px;
+  background: rgba(61,187,102,.12); color:var(--green2);
+  border-radius:20px; padding:3px 10px; font-size:12px; font-weight:600;
+  margin-top:8px;
+}
+
+/* Action Buttons Row */
+.action-row {
+  display:flex; justify-content:center; gap:12px;
+  padding: 0 16px 24px;
+}
+.action-btn {
+  display:flex; flex-direction:column; align-items:center; gap:7px;
+  cursor:pointer; border:none; background:none; color:var(--text);
+}
+.action-circle {
+  width:56px; height:56px; border-radius:50%;
+  background: var(--blue); display:flex; align-items:center; justify-content:center;
+  font-size:22px; transition: transform .1s, opacity .1s;
+}
+.action-circle:active { transform:scale(.93); opacity:.85; }
+.action-circle.green { background: var(--green); }
+.action-circle.gray  { background: var(--card2); }
+.action-btn span { font-size:12px; font-weight:600; color:var(--text2); }
+
+/* Assets */
+.section-header {
+  padding: 6px 16px 10px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.section-title { font-size:13px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.6px; }
+.section-more  { font-size:13px; color:var(--blue2); cursor:pointer; font-weight:600; }
+
+.asset-item {
+  display:flex; align-items:center; gap:12px;
+  padding:12px 16px; cursor:pointer; transition:background .1s;
+  border-bottom:1px solid rgba(255,255,255,.03);
+}
+.asset-item:active { background: var(--card); }
+.asset-ico {
+  width:44px; height:44px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; flex-shrink:0;
+}
+.asset-info { flex:1; min-width:0; }
+.asset-name { font-size:15px; font-weight:600; }
+.asset-full { font-size:12px; color:var(--text3); margin-top:1px; }
+.asset-right { text-align:right; }
+.asset-bal  { font-size:15px; font-weight:600; }
+.asset-usd  { font-size:12px; color:var(--text3); margin-top:1px; }
+
+/* Promo Banner */
+.promo-banner {
+  margin:0 16px 20px;
+  background: linear-gradient(135deg, #1a3a5c, #0d2137);
+  border:1px solid #2b4d6f; border-radius:var(--radius);
+  padding:16px; display:flex; align-items:center; gap:14px;
+  cursor:pointer; transition:opacity .1s;
+}
+.promo-banner:active { opacity:.85; }
+.promo-icon { font-size:32px; flex-shrink:0; }
+.promo-title { font-size:14px; font-weight:700; margin-bottom:3px; }
+.promo-sub   { font-size:12px; color:var(--text3); line-height:1.4; }
+.promo-arr   { margin-left:auto; color:var(--text3); font-size:20px; flex-shrink:0; }
+
+/* ═══════════════════════════════════
+   CHECKS SCREEN
+═══════════════════════════════════ */
+.checks-list { padding:0 16px; }
+.check-card {
+  background: var(--card); border-radius:var(--radius);
+  margin-bottom:10px; overflow:hidden; cursor:pointer;
+  transition: transform .1s;
+}
+.check-card:active { transform:scale(.98); }
+.check-card-inner { padding:16px; }
+.check-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.check-coin { display:flex; align-items:center; gap:8px; }
+.check-coin-ico { font-size:24px; }
+.check-coin-name { font-size:15px; font-weight:700; }
+.check-amount-big { font-size:24px; font-weight:800; }
+.check-badge {
+  font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px;
+}
+.check-badge.active  { background:rgba(61,187,102,.15); color:var(--green2); }
+.check-badge.expired { background:rgba(224,82,82,.12);  color:var(--red); }
+.check-stats { display:flex; gap:16px; padding-top:12px; border-top:1px solid var(--border); }
+.check-stat label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; }
+.check-stat span   { font-size:13px; font-weight:600; display:block; margin-top:2px; }
+
+.check-link-row {
+  background: var(--bg2); padding:12px 16px;
+  display:flex; align-items:center; gap:10px;
+}
+.check-link-text {
+  flex:1; font-size:11px; color:var(--text3); font-family:monospace;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.link-copy-btn {
+  background:var(--blue); color:#fff; border:none; border-radius:8px;
+  padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;
+}
+.link-share-btn {
+  background:var(--card2); color:var(--text2); border:none; border-radius:8px;
+  padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;
+}
+
+/* Create Check FAB */
+.fab {
+  position:fixed; bottom:72px; right:16px;
+  width:52px; height:52px; border-radius:50%;
+  background:var(--blue); color:#fff; border:none;
+  font-size:26px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; box-shadow:0 4px 16px rgba(82,136,193,.4);
+  transition: transform .1s;
+}
+.fab:active { transform:scale(.93); }
+
+/* ═══════════════════════════════════
+   HISTORY SCREEN
+═══════════════════════════════════ */
+.history-filters {
+  display:flex; gap:6px; padding:0 16px 14px; overflow-x:auto;
+}
+.history-filters::-webkit-scrollbar { display:none; }
+.filter-chip {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:6px 14px; font-size:13px; font-weight:600;
+  color:var(--text2); white-space:nowrap; cursor:pointer; flex-shrink:0;
+  transition:all .15s;
+}
+.filter-chip.active { background:rgba(82,136,193,.2); border-color:var(--blue); color:var(--blue2); }
+
+.tx-group-date { padding:10px 16px 4px; font-size:12px; color:var(--text3); font-weight:600; text-transform:uppercase; }
+
+.tx-item {
+  display:flex; align-items:center; gap:12px;
+  padding:12px 16px; cursor:pointer; transition:background .1s;
+}
+.tx-item:active { background:var(--card); }
+.tx-ico {
+  width:40px; height:40px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.tx-ico.recv  { background:rgba(61,187,102,.15); }
+.tx-ico.sent  { background:rgba(224,82,82,.12); }
+.tx-ico.check { background:rgba(82,136,193,.15); }
+.tx-body { flex:1; min-width:0; }
+.tx-title { font-size:14px; font-weight:600; }
+.tx-date  { font-size:12px; color:var(--text3); margin-top:1px; }
+.tx-right { text-align:right; }
+.tx-val   { font-size:14px; font-weight:700; }
+.tx-usd   { font-size:11px; color:var(--text3); margin-top:1px; }
+.tx-recv  { color:var(--green2); }
+.tx-sent  { color:var(--red); }
+.tx-check { color:var(--blue2); }
+
+/* ═══════════════════════════════════
+   PROFILE SCREEN
+═══════════════════════════════════ */
+.profile-hero {
+  padding:24px 16px; text-align:center;
+}
+.profile-avatar {
+  width:80px; height:80px; border-radius:50%; margin:0 auto 12px;
+  background:linear-gradient(135deg, var(--blue), #1565c0);
+  display:flex; align-items:center; justify-content:center;
+  font-size:34px; font-weight:800;
+}
+.profile-name { font-size:20px; font-weight:700; }
+.profile-id   { font-size:13px; color:var(--text3); margin-top:4px; }
+
+.menu-section { margin:0 16px 8px; }
+.menu-section-title { font-size:12px; color:var(--text3); font-weight:600; text-transform:uppercase; letter-spacing:.5px; padding:0 4px 8px; }
+.menu-card { background:var(--card); border-radius:var(--radius); overflow:hidden; }
+.menu-item {
+  display:flex; align-items:center; gap:12px; padding:14px 16px;
+  cursor:pointer; border-bottom:1px solid var(--border); transition:background .1s;
+}
+.menu-item:last-child { border-bottom:none; }
+.menu-item:active { background:var(--card2); }
+.menu-item-ico {
+  width:36px; height:36px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0;
+}
+.menu-item-text { flex:1; }
+.menu-item-title { font-size:15px; font-weight:600; }
+.menu-item-sub   { font-size:12px; color:var(--text3); margin-top:1px; }
+.menu-item-right { color:var(--text3); font-size:18px; }
+.menu-badge { background:var(--green); color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; }
+
+/* ═══════════════════════════════════
+   CREATE CHECK MODAL
+═══════════════════════════════════ */
+.modal-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.6); z-index:200;
+  align-items:flex-end; justify-content:center;
+}
+.modal-overlay.show { display:flex; }
+.modal-sheet {
+  background:var(--bg2); border-radius:20px 20px 0 0;
+  width:100%; max-height:90vh; overflow-y:auto;
+  padding:0 0 env(safe-area-inset-bottom);
+  animation: slideUp .25s ease;
+}
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+.modal-handle {
+  width:36px; height:4px; background:var(--border);
+  border-radius:2px; margin:10px auto 16px;
+}
+.modal-title { padding:0 16px 16px; font-size:18px; font-weight:700; }
+.modal-body  { padding:0 16px 20px; }
+
+.field-label { font-size:13px; color:var(--text3); font-weight:600; margin-bottom:8px; display:block; }
+.field-input {
+  width:100%; background:var(--card); border:1.5px solid var(--border);
+  border-radius:12px; padding:13px 14px; color:var(--text);
+  font-size:16px; outline:none; font-family:inherit;
+  transition:border-color .15s; margin-bottom:14px;
+}
+.field-input:focus { border-color:var(--blue); }
+
+.currency-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px;
+}
+.cur-btn {
+  background:var(--card); border:1.5px solid var(--border);
+  border-radius:12px; padding:12px 8px; text-align:center;
+  cursor:pointer; transition:all .15s;
+}
+.cur-btn:active { transform:scale(.96); }
+.cur-btn.sel { background:rgba(82,136,193,.15); border-color:var(--blue); }
+.cur-btn-ico  { font-size:22px; margin-bottom:4px; }
+.cur-btn-name { font-size:13px; font-weight:700; }
+.cur-btn-bal  { font-size:10px; color:var(--text3); margin-top:2px; }
+
+.preview-box {
+  background:var(--card); border-radius:12px; padding:14px;
+  margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;
+}
+.preview-label { font-size:13px; color:var(--text3); }
+.preview-val   { font-size:16px; font-weight:700; color:var(--blue2); }
+
+.submit-btn {
+  width:100%; background:var(--blue); color:#fff; border:none;
+  border-radius:14px; padding:15px; font-size:16px; font-weight:700;
+  cursor:pointer; transition: opacity .15s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.submit-btn:active { opacity:.85; }
+.submit-btn.green { background:var(--green); }
+
+/* ═══════════════════════════════════
+   SEND MODAL
+═══════════════════════════════════ */
+.send-step { display:none; }
+.send-step.active { display:block; }
+.amount-display {
+  text-align:center; padding:20px 0 8px;
+  font-size:40px; font-weight:800; letter-spacing:-1px;
+}
+.amount-usd-hint { text-align:center; font-size:14px; color:var(--text3); margin-bottom:20px; }
+.confirm-card {
+  background:var(--card); border-radius:14px; overflow:hidden; margin:16px 0;
+}
+.confirm-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:13px 16px; border-bottom:1px solid var(--border);
+}
+.confirm-row:last-child { border-bottom:none; }
+.confirm-label { font-size:14px; color:var(--text3); }
+.confirm-val   { font-size:14px; font-weight:600; }
+.btn-row { display:flex; gap:10px; }
+.btn-secondary {
+  flex:1; background:var(--card); color:var(--text2); border:none;
+  border-radius:14px; padding:15px; font-size:15px; font-weight:600;
+  cursor:pointer;
+}
+
+/* ═══════════════════════════════════
+   SUCCESS MODAL
+═══════════════════════════════════ */
+.success-screen {
+  display:none; position:fixed; inset:0; background:var(--bg);
+  z-index:300; flex-direction:column; align-items:center; justify-content:center;
+  padding:32px;
+}
+.success-screen.show { display:flex; }
+.success-anim { font-size:72px; margin-bottom:16px; animation:popIn .4s cubic-bezier(.175,.885,.32,1.275); }
+@keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+.success-title { font-size:24px; font-weight:800; margin-bottom:8px; }
+.success-sub   { font-size:15px; color:var(--text3); text-align:center; line-height:1.5; }
+.success-details {
+  background:var(--card); border-radius:14px; width:100%; padding:16px; margin:20px 0;
+}
+.success-row { display:flex; justify-content:space-between; padding:6px 0; }
+.success-label { color:var(--text3); font-size:14px; }
+.success-val   { font-weight:600; font-size:14px; }
+
+/* ═══════════════════════════════════
+   DEPOSIT SCREEN
+═══════════════════════════════════ */
+.dep-currency-list { padding:0 16px; }
+.dep-cur-item {
+  display:flex; align-items:center; gap:14px;
+  background:var(--card); border-radius:14px;
+  padding:16px; margin-bottom:10px; cursor:pointer; transition:opacity .1s;
+}
+.dep-cur-item:active { opacity:.8; }
+.dep-cur-ico  { font-size:28px; }
+.dep-cur-name { font-size:16px; font-weight:700; }
+.dep-cur-full { font-size:13px; color:var(--text3); }
+.dep-cur-arr  { margin-left:auto; color:var(--text3); font-size:20px; }
+
+.qr-area {
+  background:var(--card); border-radius:20px;
+  margin:0 16px; padding:24px; text-align:center;
+}
+.qr-box {
+  width:160px; height:160px; background:#fff; border-radius:12px;
+  margin:0 auto 16px; display:flex; align-items:center; justify-content:center;
+  font-size:80px;
+}
+.dep-addr {
+  background:var(--bg); border-radius:10px; padding:12px;
+  font-family:monospace; font-size:13px; color:var(--blue2);
+  word-break:break-all; margin-bottom:12px; cursor:pointer;
+}
+.dep-note { font-size:12px; color:var(--text3); line-height:1.6; }
+
+/* ═══════════════════════════════════
+   TOAST
+═══════════════════════════════════ */
+.toast {
+  position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-80px);
+  background:var(--card2); color:var(--text); border-radius:12px;
+  padding:10px 18px; font-size:14px; font-weight:600;
+  z-index:999; transition:transform .3s cubic-bezier(.175,.885,.32,1.275);
+  white-space:nowrap; box-shadow:0 4px 20px rgba(0,0,0,.4);
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* ── EMPTY STATE ── */
+.empty-state { padding:60px 16px; text-align:center; }
+.empty-ico   { font-size:52px; margin-bottom:14px; }
+.empty-title { font-size:17px; font-weight:700; margin-bottom:6px; }
+.empty-sub   { font-size:14px; color:var(--text3); line-height:1.5; }
+
+/* ── DIVIDER ── */
+.divider { height:1px; background:var(--border); margin:4px 0; }
+
+/* ── SHIMMER ── */
+.shimmer {
+  background:linear-gradient(90deg, var(--card) 25%, var(--card2) 50%, var(--card) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.5s infinite;
+  border-radius:8px;
+}
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════
+     SCREEN: HOME
+═══════════════════════════════════ -->
+<div class="screen active" id="screen-home">
+  <div class="topbar">
+    <div style="font-size:17px;font-weight:700">CryptoWallet</div>
+    <div class="topbar-right">
+      <button class="icon-btn" onclick="openDeposit()">📥</button>
+      <button class="icon-btn" id="scan-btn">⚙️</button>
+    </div>
+  </div>
+  <div class="scroll">
+    <!-- Balance -->
+    <div class="balance-hero">
+      <div class="balance-label">Общий баланс</div>
+      <div class="balance-main" id="total-balance">$0.00</div>
+      <div class="balance-sub">≈ 0 USDT</div>
+      <div class="balance-change" id="balance-change">▲ 0.00%</div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-row">
+      <button class="action-btn" onclick="openSend()">
+        <div class="action-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="24" height="24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </div>
+        <span>Отправить</span>
+      </button>
+      <button class="action-btn" onclick="openDeposit()">
+        <div class="action-circle green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="24" height="24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <span>Получить</span>
+      </button>
+      <button class="action-btn" onclick="goToChecks()">
+        <div class="action-circle gray">🎁</div>
+        <span>Чеки</span>
+      </button>
+      <button class="action-btn" onclick="goToChecks()">
+        <div class="action-circle gray">🔄</div>
+        <span>Обмен</span>
+      </button>
+    </div>
+
+    <!-- Promo -->
+    <div class="promo-banner" onclick="goToChecks()">
+      <div class="promo-icon">🎁</div>
+      <div>
+        <div class="promo-title">Создай чек</div>
+        <div class="promo-sub">Отправь крипту другу<br>одной ссылкой</div>
+      </div>
+      <div class="promo-arr">›</div>
+    </div>
+
+    <!-- Assets -->
+    <div class="section-header">
+      <span class="section-title">Активы</span>
+      <span class="section-more">Управление</span>
+    </div>
+    <div id="assets-list"></div>
+  </div>
+  <div class="bottom-nav" id="bottom-nav"></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN: CHECKS
+═══════════════════════════════════ -->
+<div class="screen" id="screen-checks">
+  <div class="topbar">
+    <div style="font-size:17px;font-weight:700">Чеки</div>
+  </div>
+  <div class="scroll">
+    <div id="checks-list" style="padding:0 16px"></div>
+  </div>
+  <button class="fab" onclick="openCreateCheck()">＋</button>
+  <div class="bottom-nav" id="bottom-nav-2"></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN: HISTORY
+═══════════════════════════════════ -->
+<div class="screen" id="screen-history">
+  <div class="topbar">
+    <div style="font-size:17px;font-weight:700">История</div>
+  </div>
+  <div class="history-filters">
+    <div class="filter-chip active" onclick="filterHistory('all',this)">Все</div>
+    <div class="filter-chip" onclick="filterHistory('recv',this)">Получено</div>
+    <div class="filter-chip" onclick="filterHistory('sent',this)">Отправлено</div>
+    <div class="filter-chip" onclick="filterHistory('check',this)">Чеки</div>
+  </div>
+  <div class="scroll" style="padding-bottom:80px">
+    <div id="history-list"></div>
+  </div>
+  <div class="bottom-nav" id="bottom-nav-3"></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN: DEPOSIT SELECT
+═══════════════════════════════════ -->
+<div class="screen" id="screen-deposit">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goBack()">‹</button>
+    <div style="font-size:17px;font-weight:700;flex:1;text-align:center">Пополнить</div>
+    <div style="width:36px"></div>
+  </div>
+  <div class="scroll">
+    <div style="padding:8px 16px 16px;font-size:14px;color:var(--text3)">Выберите криптовалюту для пополнения</div>
+    <div class="dep-currency-list" id="dep-currency-list"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN: DEPOSIT ADDRESS
+═══════════════════════════════════ -->
+<div class="screen" id="screen-dep-addr">
+  <div class="topbar">
+    <button class="topbar-back" onclick="showScreen('screen-deposit')">‹</button>
+    <div style="font-size:17px;font-weight:700;flex:1;text-align:center" id="dep-addr-title">Получить USDT</div>
+    <div style="width:36px"></div>
+  </div>
+  <div class="scroll">
+    <div class="qr-area">
+      <div class="qr-box" id="dep-qr-icon">💵</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:8px">Адрес кошелька</div>
+      <div class="dep-addr" id="dep-addr-text" onclick="copyDepAddr()">—</div>
+      <button class="submit-btn" onclick="copyDepAddr()">📋 Скопировать адрес</button>
+    </div>
+    <div style="padding:16px">
+      <div class="dep-note" id="dep-note">Отправляйте только указанную криптовалюту на этот адрес.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN: PROFILE
+═══════════════════════════════════ -->
+<div class="screen" id="screen-profile">
+  <div class="scroll">
+    <div class="profile-hero">
+      <div class="profile-avatar" id="profile-avatar">A</div>
+      <div class="profile-name" id="profile-name">Загрузка...</div>
+      <div class="profile-id" id="profile-id">ID: —</div>
+    </div>
+
+    <div class="menu-section">
+      <div class="menu-section-title">Кошелёк</div>
+      <div class="menu-card">
+        <div class="menu-item" onclick="openDeposit()">
+          <div class="menu-item-ico" style="background:rgba(61,187,102,.15)">📥</div>
+          <div class="menu-item-text">
+            <div class="menu-item-title">Пополнить</div>
+            <div class="menu-item-sub">Получить крипту</div>
+          </div>
+          <div class="menu-item-right">›</div>
+        </div>
+        <div class="menu-item" onclick="openSend()">
+          <div class="menu-item-ico" style="background:rgba(82,136,193,.15)">📤</div>
+          <div class="menu-item-text">
+            <div class="menu-item-title">Отправить</div>
+            <div class="menu-item-sub">Перевод другому пользователю</div>
+          </div>
+          <div class="menu-item-right">›</div>
+        </div>
+        <div class="menu-item" onclick="openCreateCheck()">
+          <div class="menu-item-ico" style="background:rgba(255,193,7,.1)">🎁</div>
+          <div class="menu-item-text">
+            <div class="menu-item-title">Создать чек</div>
+            <div class="menu-item-sub">Ссылка на получение крипты</div>
+          </div>
+          <div class="menu-item-right">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-section">
+      <div class="menu-section-title">Настройки</div>
+      <div class="menu-card">
+        <div class="menu-item" onclick="addCustomCurrency()">
+          <div class="menu-item-ico" style="background:rgba(82,136,193,.1)">➕</div>
+          <div class="menu-item-text">
+            <div class="menu-item-title">Добавить валюту</div>
+            <div class="menu-item-sub">Кастомная монета</div>
+          </div>
+          <div class="menu-item-right">›</div>
+        </div>
+        <div class="menu-item">
+          <div class="menu-item-ico" style="background:rgba(255,255,255,.05)">🔔</div>
+          <div class="menu-item-text">
+            <div class="menu-item-title">Уведомления</div>
+            <div class="menu-item-sub">Включены</div>
+          </div>
+          <div class="menu-item-right">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:80px"></div>
+  </div>
+  <div class="bottom-nav" id="bottom-nav-4"></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     MODAL: CREATE CHECK
+═══════════════════════════════════ -->
+<div class="modal-overlay" id="modal-create-check">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🎁 Новый чек</div>
+    <div class="modal-body">
+      <label class="field-label">Выберите валюту</label>
+      <div class="currency-grid" id="check-currency-grid"></div>
+      <label class="field-label">Сумма</label>
+      <input class="field-input" type="number" id="check-amount" placeholder="0.00" step="any" oninput="updateCheckPreview()">
+      <label class="field-label">Количество активаций</label>
+      <input class="field-input" type="number" id="check-uses" placeholder="1" value="1" min="1" oninput="updateCheckPreview()">
+      <label class="field-label">Комментарий (необязательно)</label>
+      <input class="field-input" type="text" id="check-comment" placeholder="за работу, подарок...">
+      <div class="preview-box">
+        <span class="preview-label">Каждый получит</span>
+        <span class="preview-val" id="check-preview">—</span>
+      </div>
+      <button class="submit-btn" onclick="createCheck()">🎁 Создать чек</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     MODAL: SEND
+═══════════════════════════════════ -->
+<div class="modal-overlay" id="modal-send">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📤 Отправить</div>
+    <div class="modal-body">
+      <!-- Step 1 -->
+      <div class="send-step active" id="send-s1">
+        <label class="field-label">Получатель (ID или @username)</label>
+        <input class="field-input" id="send-to" placeholder="@username или 123456789">
+        <label class="field-label">Валюта</label>
+        <div class="currency-grid" id="send-currency-grid"></div>
+        <label class="field-label">Сумма</label>
+        <input class="field-input" type="number" id="send-amount" placeholder="0.00" step="any">
+        <button class="submit-btn" onclick="sendStep2()">Продолжить →</button>
+      </div>
+      <!-- Step 2 -->
+      <div class="send-step" id="send-s2">
+        <div class="amount-display" id="send-confirm-amount">0 USDT</div>
+        <div class="amount-usd-hint" id="send-confirm-usd">≈ $0.00</div>
+        <div class="confirm-card">
+          <div class="confirm-row"><span class="confirm-label">Кому</span><span class="confirm-val" id="sc-to">—</span></div>
+          <div class="confirm-row"><span class="confirm-label">Валюта</span><span class="confirm-val" id="sc-cur">—</span></div>
+          <div class="confirm-row"><span class="confirm-label">Комиссия</span><span class="confirm-val" style="color:var(--green2)">Бесплатно</span></div>
+          <div class="confirm-row"><span class="confirm-label">Итого</span><span class="confirm-val" id="sc-total">—</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="sendBack()">◀ Назад</button>
+          <button class="submit-btn" style="flex:2" onclick="confirmSend()">✅ Подтвердить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SUCCESS OVERLAY
+═══════════════════════════════════ -->
+<div class="success-screen" id="success-screen">
+  <div class="success-anim" id="success-icon">✅</div>
+  <div class="success-title" id="success-title">Готово!</div>
+  <div class="success-sub" id="success-sub">Операция выполнена</div>
+  <div class="success-details" id="success-details"></div>
+  <button class="submit-btn" onclick="closeSuccess()" style="width:100%">Отлично!</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">📋 Скопировано!</div>
+
+<script>
+// ══════════════════════════════
+// TELEGRAM WEBAPP INIT
+// ══════════════════════════════
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#17212b');
+  tg.setBackgroundColor('#17212b');
+}
+
+const TG_USER = tg?.initDataUnsafe?.user || { id: 0, first_name: 'Гость', username: 'guest' };
+
+// ══════════════════════════════
+// STATE
+// ══════════════════════════════
+const PRICES = { USDT:1, TON:5.2, BTC:65000, ETH:3400, BNB:580 };
+const ADDRESSES = {
+  USDT: 'TRxDemoUSDTaddress123456789abc',
+  TON:  'EQDemoTONwalletAddressXXX789abc',
+  BTC:  'bc1qDemoBitcoinAddressXXX456',
+  ETH:  '0xDemoEthereumAddress321abc',
+  BNB:  'bnb1DemoBNBaddress654xyz',
+};
+
+let state = {
+  user: { name: TG_USER.first_name, id: TG_USER.id, username: TG_USER.username || '' },
+  balance: { USDT:0, TON:0, BTC:0, ETH:0, BNB:0 },
+  currencies: [
+    { s:'USDT', n:'Tether',   ico:'💵', color:'#26A17B' },
+    { s:'TON',  n:'Toncoin',  ico:'💎', color:'#0098EA' },
+    { s:'BTC',  n:'Bitcoin',  ico:'₿',  color:'#F7931A' },
+    { s:'ETH',  n:'Ethereum', ico:'⬡',  color:'#627EEA' },
+    { s:'BNB',  n:'BNB',      ico:'🟡', color:'#F3BA2F' },
+  ],
+  checks: [],
+  transactions: [],
+  selectedCur: 'USDT',
+  sendCur: 'USDT',
+  currentScreen: 'screen-home',
+  screenHistory: [],
+};
+
+function save() { try { localStorage.setItem('cw2', JSON.stringify(state)); } catch(e){} }
+function load() {
+  try {
+    const s = localStorage.getItem('cw2');
+    if (s) { const p = JSON.parse(s); Object.assign(state, p); }
+  } catch(e) {}
+}
+
+// ══════════════════════════════
+// NAVIGATION
+// ══════════════════════════════
+const SCREENS = ['screen-home','screen-checks','screen-history','screen-profile'];
+
+function showScreen(id, pushHistory=true) {
+  if (pushHistory && state.currentScreen !== id) state.screenHistory.push(state.currentScreen);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  state.currentScreen = id;
+  updateNavActive();
+}
+function goBack() {
+  const prev = state.screenHistory.pop();
+  if (prev) showScreen(prev, false);
+}
+function updateNavActive() {
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.screen === state.currentScreen);
+  });
+}
+function goToChecks() { showScreen('screen-checks'); renderChecks(); }
+
+// ── Bottom Nav ──
+function buildNav() {
+  const items = [
+    { id:'screen-home',    ico:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`, label:'Кошелёк' },
+    { id:'screen-checks',  ico:'🎁', label:'Чеки', emoji:true },
+    { id:'screen-history', ico:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 107-7c-1.93 0-3.68.79-4.94 2.06L6.5 9.5A5 5 0 1113 5v-.01z"/></svg>`, label:'История' },
+    { id:'screen-profile', ico:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>`, label:'Профиль' },
+  ];
+  document.querySelectorAll('[id^=bottom-nav]').forEach(nav => {
+    nav.innerHTML = items.map(it => `
+      <button class="nav-btn${state.currentScreen===it.id?' active':''}" data-screen="${it.id}" onclick="showScreen('${it.id}')${it.id==='screen-checks'?';renderChecks()':''}${it.id==='screen-history'?';renderHistory()':''}${it.id==='screen-profile'?';renderProfile()':''}${it.id==='screen-home'?';renderHome()':''}">
+        ${it.emoji ? `<span style="font-size:22px">${it.ico}</span>` : it.ico}
+        <span>${it.label}</span>
+      </button>`).join('');
+  });
+}
+
+// ══════════════════════════════
+// HOME
+// ══════════════════════════════
+function renderHome() {
+  let total = 0;
+  state.currencies.forEach(c => total += (state.balance[c.s]||0)*(PRICES[c.s]||1));
+  document.getElementById('total-balance').textContent = '$'+total.toFixed(2);
+
+  const list = document.getElementById('assets-list');
+  list.innerHTML = state.currencies.map(c => {
+    const bal = state.balance[c.s]||0;
+    const usd = bal*(PRICES[c.s]||1);
+    const chg = ((Math.random()-0.45)*8).toFixed(2);
+    return `<div class="asset-item" onclick="">
+      <div class="asset-ico" style="background:${c.color}22">${c.ico}</div>
+      <div class="asset-info">
+        <div class="asset-name">${c.s}</div>
+        <div class="asset-full">${c.n}</div>
+      </div>
+      <div style="margin-left:auto;margin-right:12px">
+        <span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:20px;${parseFloat(chg)>=0?'background:rgba(61,187,102,.12);color:#51cf7a':'background:rgba(224,82,82,.1);color:#e05252'}">${chg>=0?'+':''}${chg}%</span>
+      </div>
+      <div class="asset-right">
+        <div class="asset-bal">${bal} ${c.s}</div>
+        <div class="asset-usd">≈ $${usd.toFixed(2)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════
+// CHECKS
+// ══════════════════════════════
+function renderChecks() {
+  const list = document.getElementById('checks-list');
+  if (!state.checks.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-ico">🎁</div><div class="empty-title">Нет чеков</div><div class="empty-sub">Создайте первый чек и отправьте другу</div></div>`;
+    return;
+  }
+  list.innerHTML = state.checks.map(c => {
+    const active = c.usesLeft > 0;
+    const link = `https://t.me/YourBot?start=check_${c.id}`;
+    return `<div class="check-card">
+      <div class="check-card-inner">
+        <div class="check-top">
+          <div class="check-coin">
+            <span class="check-coin-ico">${iconFor(c.currency)}</span>
+            <span class="check-coin-name">${c.currency}</span>
+          </div>
+          <span class="check-badge ${active?'active':'expired'}">${active?'✅ Активен':'❌ Исчерпан'}</span>
+        </div>
+        <div class="check-amount-big">${c.amount} ${c.currency}</div>
+        <div class="check-stats">
+          <div class="check-stat"><label>На чел.</label><span>${(c.amount/c.usesTotal).toFixed(6)} ${c.currency}</span></div>
+          <div class="check-stat"><label>Активаций</label><span>${c.usesLeft} / ${c.usesTotal}</span></div>
+          <div class="check-stat"><label>Создан</label><span>${c.date}</span></div>
+        </div>
+        ${c.comment?`<div style="margin-top:10px;font-size:13px;color:var(--text3)">💬 ${c.comment}</div>`:''}
+      </div>
+      <div class="check-link-row">
+        <span class="check-link-text">${link}</span>
+        <button class="link-copy-btn" onclick="copyText('${link}')">Копировать</button>
+        <button class="link-share-btn" onclick="shareCheck('${link}')">Поделиться</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function iconFor(s) {
+  const found = state.currencies.find(c=>c.s===s);
+  return found ? found.ico : '🪙';
+}
+
+// ── Create Check ──
+function openCreateCheck() {
+  const grid = document.getElementById('check-currency-grid');
+  grid.innerHTML = state.currencies.map(c =>
+    `<div class="cur-btn${state.selectedCur===c.s?' sel':''}" onclick="selectCur('${c.s}')">
+      <div class="cur-btn-ico">${c.ico}</div>
+      <div class="cur-btn-name">${c.s}</div>
+      <div class="cur-btn-bal">${(state.balance[c.s]||0).toFixed(4)}</div>
+    </div>`).join('');
+  openModal('modal-create-check');
+}
+function selectCur(s) {
+  state.selectedCur = s;
+  openCreateCheck();
+}
+function updateCheckPreview() {
+  const amt  = parseFloat(document.getElementById('check-amount').value)||0;
+  const uses = parseInt(document.getElementById('check-uses').value)||1;
+  document.getElementById('check-preview').textContent =
+    amt > 0 ? `${(amt/uses).toFixed(8)} ${state.selectedCur}` : '—';
+}
+function createCheck() {
+  const amount  = parseFloat(document.getElementById('check-amount').value);
+  const uses    = parseInt(document.getElementById('check-uses').value)||1;
+  const comment = document.getElementById('check-comment').value.trim();
+  if (!amount||amount<=0) return showToast('❌ Введите сумму');
+  const id   = Math.random().toString(36).substr(2,8).toUpperCase();
+  const date = new Date().toLocaleDateString('ru');
+  state.checks.unshift({ id, currency:state.selectedCur, amount, usesTotal:uses, usesLeft:uses, comment, date });
+  state.transactions.unshift({ type:'check', title:`Создан чек #${id}`, amount, currency:state.selectedCur, date });
+  save();
+  closeModal('modal-create-check');
+  showSuccess('🎁', 'Чек создан!',
+    `Чек #${id} на ${amount} ${state.selectedCur} готов`,
+    [['ID чека','#'+id],['Сумма',`${amount} ${state.selectedCur}`],['Активаций',uses.toString()],['На 1 чел.',`${(amount/uses).toFixed(8)} ${state.selectedCur}`]]
+  );
+  renderChecks();
+  document.getElementById('check-amount').value='';
+  document.getElementById('check-uses').value='1';
+  document.getElementById('check-comment').value='';
+}
+function shareCheck(link) {
+  if (tg) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('🎁 Получи крипту по чеку!')}`);
+  else window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}`, '_blank');
+}
+
+// ══════════════════════════════
+// SEND
+// ══════════════════════════════
+function openSend() {
+  state.sendCur = 'USDT';
+  buildSendGrid();
+  document.querySelectorAll('.send-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('send-s1').classList.add('active');
+  openModal('modal-send');
+}
+function buildSendGrid() {
+  document.getElementById('send-currency-grid').innerHTML = state.currencies.map(c =>
+    `<div class="cur-btn${state.sendCur===c.s?' sel':''}" onclick="selectSendCur('${c.s}')">
+      <div class="cur-btn-ico">${c.ico}</div>
+      <div class="cur-btn-name">${c.s}</div>
+      <div class="cur-btn-bal">${(state.balance[c.s]||0).toFixed(4)}</div>
+    </div>`).join('');
+}
+function selectSendCur(s) { state.sendCur=s; buildSendGrid(); }
+function sendStep2() {
+  const to  = document.getElementById('send-to').value.trim();
+  const amt = parseFloat(document.getElementById('send-amount').value);
+  if (!to)        return showToast('❌ Укажите получателя');
+  if (!amt||amt<=0) return showToast('❌ Введите сумму');
+  const usd = (amt*(PRICES[state.sendCur]||1)).toFixed(2);
+  document.getElementById('send-confirm-amount').textContent = `${amt} ${state.sendCur}`;
+  document.getElementById('send-confirm-usd').textContent    = `≈ $${usd}`;
+  document.getElementById('sc-to').textContent    = to;
+  document.getElementById('sc-cur').textContent   = state.sendCur;
+  document.getElementById('sc-total').textContent = `${amt} ${state.sendCur}`;
+  document.getElementById('send-s1').classList.remove('active');
+  document.getElementById('send-s2').classList.add('active');
+}
+function sendBack() {
+  document.getElementById('send-s2').classList.remove('active');
+  document.getElementById('send-s1').classList.add('active');
+}
+function confirmSend() {
+  const to  = document.getElementById('send-to').value.trim();
+  const amt = parseFloat(document.getElementById('send-amount').value);
+  const cur = state.sendCur;
+  const date = new Date().toLocaleDateString('ru');
+  state.transactions.unshift({ type:'sent', title:`Отправлено → ${to}`, amount:amt, currency:cur, date });
+  save();
+  closeModal('modal-send');
+  showSuccess('📤', 'Отправлено!', `${amt} ${cur} отправлено пользователю ${to}`,
+    [['Получатель',to],['Сумма',`${amt} ${cur}`],['Комиссия','Бесплатно']]
+  );
+  renderHome();
+  renderHistory();
+}
+
+// ══════════════════════════════
+// DEPOSIT
+// ══════════════════════════════
+function openDeposit() {
+  const list = document.getElementById('dep-currency-list');
+  list.innerHTML = state.currencies.map(c =>
+    `<div class="dep-cur-item" onclick="showDepAddr('${c.s}')">
+      <span class="dep-cur-ico">${c.ico}</span>
+      <div><div class="dep-cur-name">${c.s}</div><div class="dep-cur-full">${c.n}</div></div>
+      <span class="dep-cur-arr">›</span>
+    </div>`).join('');
+  state.screenHistory.push(state.currentScreen);
+  showScreen('screen-deposit', false);
+}
+function showDepAddr(sym) {
+  const cur = state.currencies.find(c=>c.s===sym);
+  document.getElementById('dep-addr-title').textContent  = `Получить ${sym}`;
+  document.getElementById('dep-qr-icon').textContent     = cur.ico;
+  document.getElementById('dep-addr-text').textContent   = ADDRESSES[sym]||`demo_${sym}_address_here`;
+  document.getElementById('dep-note').textContent        = `Отправляйте только ${sym} на этот адрес. Минимум не установлен.`;
+  state.screenHistory.push(state.currentScreen);
+  showScreen('screen-dep-addr', false);
+}
+function copyDepAddr() { copyText(document.getElementById('dep-addr-text').textContent); }
+
+// ══════════════════════════════
+// HISTORY
+// ══════════════════════════════
+function renderHistory(filter) {
+  const list = document.getElementById('history-list');
+  let txs = [...state.transactions];
+  if (filter && filter!=='all') txs = txs.filter(t=>t.type===filter);
+  if (!txs.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-ico">📋</div><div class="empty-title">История пуста</div><div class="empty-sub">Здесь появятся ваши операции</div></div>`;
+    return;
+  }
+  const icons = { recv:'📥', sent:'📤', check:'🎁' };
+  const colClass = { recv:'tx-recv', sent:'tx-sent', check:'tx-check' };
+  const signs = { recv:'+', sent:'-', check:'±' };
+  list.innerHTML = txs.map(tx => {
+    const usd = ((tx.amount||0)*(PRICES[tx.currency]||1)).toFixed(2);
+    return `<div class="tx-item">
+      <div class="tx-ico ${tx.type}">${icons[tx.type]||'💫'}</div>
+      <div class="tx-body"><div class="tx-title">${tx.title}</div><div class="tx-date">${tx.date}</div></div>
+      <div class="tx-right">
+        <div class="tx-val ${colClass[tx.type]||''}">${signs[tx.type]||''}${tx.amount} ${tx.currency}</div>
+        <div class="tx-usd">≈ $${usd}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function filterHistory(type, el) {
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory(type);
+}
+
+// ══════════════════════════════
+// PROFILE
+// ══════════════════════════════
+function renderProfile() {
+  const n = state.user.name || 'Пользователь';
+  document.getElementById('profile-avatar').textContent = n[0].toUpperCase();
+  document.getElementById('profile-name').textContent   = n + (state.user.username?` (@${state.user.username})`:'');
+  document.getElementById('profile-id').textContent     = `ID: ${state.user.id||'—'}`;
+}
+function addCustomCurrency() {
+  const sym  = prompt('Символ валюты (напр. DOGE):');
+  if (!sym) return;
+  const name = prompt('Название (напр. Dogecoin):') || sym;
+  const ico  = prompt('Эмодзи (напр. 🐕):') || '🪙';
+  if (state.currencies.find(c=>c.s===sym.toUpperCase())) { showToast('❌ Уже существует'); return; }
+  state.currencies.push({ s:sym.toUpperCase(), n:name, ico, color:'#888' });
+  state.balance[sym.toUpperCase()] = 0;
+  save(); renderHome(); renderProfile();
+  showToast('✅ Валюта добавлена!');
+}
+
+// ══════════════════════════════
+// MODALS
+// ══════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-overlay').forEach(o =>
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('show'); })
+);
+
+// ══════════════════════════════
+// SUCCESS
+// ══════════════════════════════
+function showSuccess(ico, title, sub, rows) {
+  document.getElementById('success-icon').textContent = ico;
+  document.getElementById('success-title').textContent = title;
+  document.getElementById('success-sub').textContent   = sub;
+  document.getElementById('success-details').innerHTML = rows.map(r=>
+    `<div class="success-row"><span class="success-label">${r[0]}</span><span class="success-val">${r[1]}</span></div>`
+  ).join('');
+  document.getElementById('success-screen').classList.add('show');
+  if (tg) tg.HapticFeedback?.notificationOccurred('success');
+}
+function closeSuccess() { document.getElementById('success-screen').classList.remove('show'); }
+
+// ══════════════════════════════
+// UTILS
+// ══════════════════════════════
+function copyText(t) {
+  navigator.clipboard.writeText(t).catch(() => {
+    const a = document.createElement('textarea');
+    a.value=t; document.body.appendChild(a); a.select();
+    document.execCommand('copy'); document.body.removeChild(a);
+  });
+  if (tg) tg.HapticFeedback?.selectionChanged();
+  showToast('📋 Скопировано!');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ══════════════════════════════
+// INIT
+// ══════════════════════════════
+load();
+buildNav();
+renderHome();
+renderHistory();
+renderProfile();
+
+// Handle Telegram back button
+if (tg) {
+  tg.BackButton.onClick(() => {
+    if (state.screenHistory.length) goBack();
+    else tg.close();
+  });
+  tg.onEvent('viewportChanged', () => {
+    if (tg.isExpanded) document.body.style.minHeight = tg.viewportStableHeight + 'px';
+  });
+}
+</script>
+</body>
+</html>
